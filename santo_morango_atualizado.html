@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#8f2946">
+<title>Santo Morango • Gestão</title>
+<style>
+:root{--berry:#8f2946;--berry2:#b63f60;--pink:#fff0f3;--bg:#f7f5f5;--ink:#2c2527;--muted:#81777a;--line:#eee5e7;--green:#287a50;--shadow:0 8px 28px #4a1b2a12}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:linear-gradient(120deg,#74213a,#ad3d5c);color:white;padding:22px max(18px,calc((100vw - 1120px)/2));}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;border-radius:15px;background:#ffffff20;display:grid;place-items:center;font-size:25px}.brand h1{font-size:20px;margin:0}.brand p{margin:2px 0 0;color:#f5dce3;font-size:12px}
+main{max-width:1120px;margin:0 auto;padding:20px 16px 90px}.nav{display:flex;gap:8px;overflow:auto;padding:4px 0 16px;scrollbar-width:none}.nav button{white-space:nowrap;border:1px solid var(--line);background:white;color:var(--muted);padding:10px 14px;border-radius:12px;font-weight:650;cursor:pointer}.nav button.active{background:var(--berry);color:white;border-color:var(--berry)}
+h2{font-size:21px;margin:6px 0 14px}.sub{color:var(--muted);margin:-8px 0 18px;font-size:13px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.card{background:white;border:1px solid var(--line);border-radius:17px;padding:16px;box-shadow:var(--shadow)}.metric small{color:var(--muted);display:block}.metric strong{font-size:24px;display:block;margin-top:5px}.metric .hint{font-size:11px;color:var(--muted);margin-top:3px}
+.layout{display:grid;grid-template-columns:1.1fr .9fr;gap:14px;margin-top:14px}.section-title{font-weight:750;margin:0 0 12px}.formgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.field{display:flex;flex-direction:column;gap:5px}.field.full{grid-column:1/-1}label{font-size:12px;color:var(--muted);font-weight:650}input,select{width:100%;padding:11px 12px;border:1px solid #e5dadd;border-radius:10px;background:#fff;color:var(--ink);font:inherit;outline:none}input:focus,select:focus{border-color:var(--berry2);box-shadow:0 0 0 3px #b63f6018}.btn{border:0;background:var(--berry);color:white;padding:11px 15px;border-radius:11px;font-weight:700;cursor:pointer}.btn.secondary{background:var(--pink);color:var(--berry)}.btn.danger{background:#fff0f0;color:#a12d35}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}td:last-child,th:last-child{text-align:right}.empty{color:var(--muted);text-align:center;padding:24px 8px}.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#edf7f0;color:var(--green);font-size:11px;font-weight:700}.pill.pending{background:#fff4df;color:#946317}.hidden{display:none!important}.notice{padding:12px 14px;border-radius:12px;background:#fff8e9;color:#795c24;font-size:12px;margin:0 0 14px}.small{font-size:12px;color:var(--muted)}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.toolbar h2{margin:0}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}.metric strong{font-size:21px}header{padding:18px 16px}}
+</style>
+</head>
+<body>
+<header><div class="top"><div class="brand"><div class="logo">🍓</div><div><h1>Santo Morango</h1><p>Gestão de vendas e produção</p></div></div><button class="btn secondary" id="logoutBtn" style="display:none">Sair</button></div></header>
+<main>
+<div class="nav" id="nav">
+<button class="active" data-page="inicio">Visão geral</button><button data-page="vendas">Vendas</button><button data-page="estoque">Estoque</button><button data-page="clientes">Clientes</button><button data-page="financeiro">Financeiro</button><button data-page="config">Configurações</button>
+</div>
+<section id="inicio" class="page">
+<h2>Visão geral</h2><p class="sub">Resumo da operação</p>
+<div class="grid">
+<div class="card metric"><small>Vendas de hoje</small><strong id="mHoje">R$ 0,00</strong><div class="hint">Faturamento bruto</div></div>
+<div class="card metric"><small>A receber</small><strong id="mReceber">R$ 0,00</strong><div class="hint">Vendas pendentes</div></div>
+<div class="card metric"><small>Estoque disponível</small><strong id="mEstoque">0 kg</strong><div class="hint">Saldo em quilos</div></div>
+<div class="card metric"><small>Vendas registradas</small><strong id="mVendas">0</strong><div class="hint">Total de lançamentos</div></div>
+</div>
+<div class="layout">
+<div class="card"><p class="section-title">Últimas vendas</p><div id="ultimas"></div></div>
+<div class="card"><p class="section-title">Atalhos</p><p class="small">Registre uma venda ou atualize a quantidade colhida/disponível.</p><div class="actions"><button class="btn" onclick="showPage('vendas')">＋ Nova venda</button><button class="btn secondary" onclick="showPage('estoque')">＋ Entrada no estoque</button></div></div>
+</div>
+</section>
+<section id="vendas" class="page hidden">
+<h2>Registrar venda</h2><p class="sub">Venda por quilo ou por bandeja. O estoque é baixado automaticamente.</p>
+<div class="layout">
+<div class="card"><p class="section-title">Dados da venda</p>
+<form id="saleForm" class="formgrid">
+<div class="field full"><label>Cliente</label><select id="saleCustomer"><option value="">Consumidor não cadastrado</option></select></div>
+<div class="field"><label>Formato da venda</label><select id="saleType"><option value="kg">Quilo (kg)</option><option value="bandeja">Bandeja</option></select></div>
+<div class="field"><label>Quantidade</label><input id="saleQty" type="number" min="0.01" step="0.01" value="1" required></div>
+<div class="field hidden" id="trayWeightField"><label>Peso de cada bandeja (gramas)</label><input id="saleTrayWeight" type="number" min="1" step="1" placeholder="Ex.: 250"></div>
+<div class="field"><label>Preço unitário (R$)</label><input id="salePrice" type="number" min="0" step="0.01" required></div>
+<div class="field"><label>Pagamento</label><select id="saleStatus"><option value="paid">Pago</option><option value="pending">Pendente</option></select></div>
+<div class="field"><label>Forma de pagamento</label><select id="saleMethod"><option>Pix</option><option>Dinheiro</option><option>Cartão</option><option>Transferência</option><option>A combinar</option></select></div>
+<div class="field full"><label>Observação</label><input id="saleNote" placeholder="Ex.: entrega, variedade, observações"></div>
+<div class="field full"><div class="small" id="saleConversion">1 kg = 4 bandejas de 250 g (configurável)</div><strong id="saleTotal">Total: R$ 0,00</strong></div>
+<div class="field full"><button class="btn" type="submit">Salvar venda</button></div>
+</form></div>
+<div class="card"><p class="section-title">Histórico de vendas</p><div id="salesTable"></div></div>
+</div>
+</section>
+<section id="estoque" class="page hidden">
+<h2>Estoque de morangos</h2><p class="sub">Controle em kg, mesmo quando a venda for feita por bandejas.</p>
+<div class="layout">
+<div class="card"><p class="section-title">Registrar movimentação</p><form id="stockForm" class="formgrid">
+<div class="field"><label>Tipo</label><select id="stockType"><option value="in">Entrada / colheita</option><option value="out">Saída / perda</option></select></div>
+<div class="field"><label>Quantidade (kg)</label><input id="stockQty" type="number" min="0.01" step="0.01" required></div>
+<div class="field full"><label>Descrição</label><input id="stockNote" placeholder="Ex.: colheita do dia, descarte"></div>
+<div class="field full"><button class="btn">Registrar movimentação</button></div></form>
+<p class="small" id="stockBalance">Saldo atual: 0 kg</p></div>
+<div class="card"><p class="section-title">Movimentações</p><div id="stockTable"></div></div>
+</div></section>
+<section id="clientes" class="page hidden">
+<h2>Clientes</h2><p class="sub">Cadastre clientes para acompanhar suas compras.</p>
+<div class="layout"><div class="card"><p class="section-title">Novo cliente</p><form id="customerForm" class="formgrid">
+<div class="field full"><label>Nome</label><input id="custName" required></div><div class="field"><label>Telefone</label><input id="custPhone"></div><div class="field"><label>Cidade / endereço</label><input id="custAddress"></div><div class="field full"><button class="btn">Salvar cliente</button></div></form></div>
+<div class="card"><p class="section-title">Clientes cadastrados</p><div id="customersTable"></div></div></div></section>
+<section id="financeiro" class="page hidden">
+<h2>Financeiro</h2><p class="sub">Acompanhe recebimentos, pendências e despesas.</p>
+<div class="grid"><div class="card metric"><small>Receitas pagas</small><strong id="fReceitas">R$ 0,00</strong></div><div class="card metric"><small>Pendente a receber</small><strong id="fPendente">R$ 0,00</strong></div><div class="card metric"><small>Despesas</small><strong id="fDespesas">R$ 0,00</strong></div><div class="card metric"><small>Resultado registrado</small><strong id="fResultado">R$ 0,00</strong></div></div>
+<div class="layout"><div class="card"><p class="section-title">Lançar despesa</p><form id="expenseForm" class="formgrid"><div class="field full"><label>Descrição</label><input id="expenseDesc" required></div><div class="field"><label>Valor (R$)</label><input id="expenseValue" type="number" min="0.01" step="0.01" required></div><div class="field"><label>Data</label><input id="expenseDate" type="date" required></div><div class="field full"><button class="btn">Salvar despesa</button></div></form></div><div class="card"><p class="section-title">Lançamentos</p><div id="financeTable"></div></div></div>
+</section>
+<section id="config" class="page hidden">
+<h2>Configurações</h2><p class="sub">Defina o peso padrão e os preços de venda.</p>
+<div class="card" style="max-width:620px"><form id="configForm" class="formgrid">
+<div class="field"><label>Preço por kg (R$)</label><input id="priceKg" type="number" min="0" step="0.01" required></div>
+<div class="field"><label>Preço por bandeja (R$)</label><input id="priceTray" type="number" min="0" step="0.01" required></div>
+<div class="field full"><button class="btn">Salvar configurações</button></div></form>
+<p class="small">O peso da bandeja é usado para converter as vendas em bandejas para kg e baixar corretamente o estoque.</p>
+</div>
+<div class="notice" style="margin-top:14px">Seus dados são sincronizados com o banco de dados online do Santo Morango.</div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id), money=n=>(Number(n)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}), num=n=>(Number(n)||0).toLocaleString('pt-BR',{maximumFractionDigits:2});
+const today=()=>new Date().toISOString().slice(0,10);
+let db=JSON.parse(localStorage.getItem('morangos_gestao_v1')||'null')||{sales:[],stock:[],customers:[],expenses:[],config:{priceKg:25,priceTray:7}};
+function save(){localStorage.setItem('morangos_gestao_v1',JSON.stringify(db));render();if(window.cloudSave)window.cloudSave()}
+function kgOfSale(s){return s.type==='kg'?s.qty:s.qty*(Number(s.trayWeight)||Number(db.config.trayWeight)||250)/1000}
+function stock(){return db.stock.reduce((a,x)=>a+(x.type==='in'?x.qty:-x.qty),0)-db.sales.reduce((a,s)=>a+kgOfSale(s),0)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function showPage(p){document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));$(p).classList.remove('hidden');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));}
+document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+function table(headers,rows){if(!rows.length)return '<div class="empty">Nenhum registro por enquanto.</div>';return '<div style="overflow:auto"><table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>'}
+function render(){
+ const paid=db.sales.filter(s=>s.status==='paid').reduce((a,s)=>a+s.total,0),pending=db.sales.filter(s=>s.status==='pending').reduce((a,s)=>a+s.total,0),exp=db.expenses.reduce((a,x)=>a+x.value,0),todayTotal=db.sales.filter(s=>s.date===today()).reduce((a,s)=>a+s.total,0);
+ $('mHoje').textContent=money(todayTotal);$('mReceber').textContent=money(pending);$('mEstoque').textContent=num(stock())+' kg';$('mVendas').textContent=db.sales.length;
+ $('fReceitas').textContent=money(paid);$('fPendente').textContent=money(pending);$('fDespesas').textContent=money(exp);$('fResultado').textContent=money(paid-exp);
+ $('ultimas').innerHTML=table(['Data','Cliente','Total'],db.sales.slice(-5).reverse().map(s=>`<tr><td>${s.date}</td><td>${esc(s.customer||'Consumidor')}</td><td>${money(s.total)}</td></tr>`));
+ $('salesTable').innerHTML=table(['Data','Produto','Qtd.','Total','Status'],db.sales.slice().reverse().map(s=>`<tr><td>${s.date}</td><td>${s.type==='kg'?'Por kg':'Bandeja'}</td><td>${num(s.qty)} ${s.type==='kg'?'kg':'un.'}${s.type==='bandeja'?` (${Number(s.trayWeight)||Number(db.config.trayWeight)||250} g)` : ''}</td><td>${money(s.total)}</td><td><span class="pill ${s.status==='pending'?'pending':''}">${s.status==='paid'?'Pago':'Pendente'}</span></td></tr>`));
+ $('stockTable').innerHTML=table(['Data','Tipo','Qtd.','Descrição'],db.stock.slice().reverse().map(x=>`<tr><td>${x.date}</td><td>${x.type==='in'?'Entrada':'Saída'}</td><td>${num(x.qty)} kg</td><td>${esc(x.note)}</td></tr>`));
+ $('stockBalance').textContent='Saldo atual: '+num(stock())+' kg';
+ $('customersTable').innerHTML=table(['Nome','Telefone','Cidade'],db.customers.map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(c.phone)}</td><td>${esc(c.address)}</td></tr>`));
+ $('financeTable').innerHTML=table(['Data','Descrição','Valor'],[...db.sales.map(s=>({date:s.date,desc:'Venda - '+(s.customer||'Consumidor'),value:s.total})),...db.expenses.map(e=>({date:e.date,desc:e.desc,value:-e.value}))].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<tr><td>${x.date}</td><td>${esc(x.desc)}</td><td>${money(x.value)}</td></tr>`));
+ const sel=$('saleCustomer'),old=sel.value;sel.innerHTML='<option value="">Consumidor não cadastrado</option>'+db.customers.map(c=>`<option>${esc(c.name)}</option>`).join('');sel.value=old;
+ $('priceKg').value=db.config.priceKg;$('priceTray').value=db.config.priceTray;
+ updateSaleTotal();
+}
+function updateSaleTotal(){let type=$('saleType').value,qty=Number($('saleQty').value)||0,price=Number($('salePrice').value)||0,weight=Number($('saleTrayWeight').value)||0;$('saleTotal').textContent='Total: '+money(qty*price);$('trayWeightField').classList.toggle('hidden',type!=='bandeja');$('saleTrayWeight').required=type==='bandeja';$('saleConversion').textContent=type==='bandeja'?(weight>0?`${num(qty*weight/1000)} kg serão baixados do estoque (${weight} g por bandeja).`:'Informe o peso de cada bandeja para calcular a baixa do estoque.'):`${num(qty)} kg serão baixados do estoque.`}
+$('saleType').addEventListener('change',()=>{$('salePrice').value=$('saleType').value==='kg'?db.config.priceKg:db.config.priceTray;updateSaleTotal()});
+['saleQty','salePrice','saleTrayWeight'].forEach(id=>$(id).addEventListener('input',updateSaleTotal));
+$('saleForm').addEventListener('submit',e=>{e.preventDefault();let type=$('saleType').value,qty=Number($('saleQty').value),trayWeight=Number($('saleTrayWeight').value),kg=type==='kg'?qty:qty*trayWeight/1000;if(qty<=0)return alert('Informe uma quantidade válida.');if(type==='bandeja'&&trayWeight<=0)return alert('Informe o peso de cada bandeja em gramas.');if(kg>stock())return alert('Estoque insuficiente. Saldo disponível: '+num(stock())+' kg. Registre uma entrada no estoque primeiro.');db.sales.push({date:today(),customer:$('saleCustomer').value,type,qty,trayWeight:type==='bandeja'?trayWeight:null,price:Number($('salePrice').value),total:qty*Number($('salePrice').value),status:$('saleStatus').value,method:$('saleMethod').value,note:$('saleNote').value});e.target.reset();$('saleQty').value=1;$('salePrice').value=db.config.priceKg;updateSaleTotal();save();});
+$('stockForm').addEventListener('submit',e=>{e.preventDefault();let type=$('stockType').value,qty=Number($('stockQty').value);if(qty<=0)return;if(type==='out'&&qty>stock())return alert('A saída não pode ser maior que o estoque disponível.');db.stock.push({date:today(),type,qty,note:$('stockNote').value});e.target.reset();save()});
+$('customerForm').addEventListener('submit',e=>{e.preventDefault();db.customers.push({name:$('custName').value,phone:$('custPhone').value,address:$('custAddress').value});e.target.reset();save()});
+$('expenseForm').addEventListener('submit',e=>{e.preventDefault();db.expenses.push({desc:$('expenseDesc').value,value:Number($('expenseValue').value),date:$('expenseDate').value});e.target.reset();$('expenseDate').value=today();save()});
+$('configForm').addEventListener('submit',e=>{e.preventDefault();db.config={...db.config,priceKg:Number($('priceKg').value),priceTray:Number($('priceTray').value)};save();alert('Configurações salvas!')});
+$('salePrice').value=db.config.priceKg;$('expenseDate').value=today();updateSaleTotal();render();
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+#authScreen{position:fixed;inset:0;z-index:9999;background:linear-gradient(145deg,#74213a,#b63f60);display:grid;place-items:center;padding:20px}
+#authCard{background:#fff;width:min(100%,390px);border-radius:22px;padding:25px;box-shadow:0 20px 70px #24081255}
+#authCard h2{color:#8f2946;margin:0 0 6px}#authCard p{color:#81777a;font-size:13px;margin:0 0 18px}
+#authCard .field{margin:12px 0}#authMsg{font-size:12px;color:#a12d35;min-height:18px;margin-top:10px}
+body.auth-locked header,body.auth-locked main{display:none}
+</style>
+<div id="authScreen"><div id="authCard"><div style="font-size:38px;text-align:center">🍓</div><h2 style="text-align:center">Santo Morango</h2><p style="text-align:center">Entre para acessar seu controle de vendas.</p>
+<div class="field"><label>Nome de usuário</label><input id="authUser" autocomplete="username" placeholder="Seu usuário (sem e-mail)" minlength="3" maxlength="24"></div>
+<div class="field"><label>Senha</label><input id="authPass" type="password" autocomplete="current-password" placeholder="Mínimo de 8 caracteres"></div>
+<button class="btn" id="loginBtn" style="width:100%">Entrar</button>
+
+<div id="authMsg"></div>
+<p style="margin:12px 0 0;font-size:11px">Acesso administrativo do Santo Morango.</p>
+</div></div>
+<script>
+(()=>{
+ const SUPABASE_URL='https://ghkzigqmjxyalnpsnlql.supabase.co';
+ const SUPABASE_KEY='sb_publishable_Qe4wr7jzhumI4sg8S5-ZzA_hi-gHysX';
+ const client=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ const $id=id=>document.getElementById(id); let busy=false;
+ const usernameEmail=u=>u.trim().toLowerCase()==='bibomazotti'?'admin@santomorango.com':'';
+ function message(t){$id('authMsg').textContent=t}
+ function setBusy(v){busy=v;$id('loginBtn').disabled=v;$id('loginBtn').textContent=v?'Aguarde...':'Entrar'}
+ async function enter(session){
+   if(!session?.user)throw new Error('Não foi possível confirmar o acesso.');
+   const {data,error}=await client.from('app_state').select('data').eq('user_id',session.user.id).maybeSingle();
+   if(error)throw error;
+   if(data?.data){db=data.data;localStorage.setItem('morangos_gestao_v1',JSON.stringify(db));}
+   else {const local=JSON.parse(localStorage.getItem('morangos_gestao_v1')||'null');if(local)db=local;const {error:saveError}=await client.from('app_state').upsert({user_id:session.user.id,data:db,updated_at:new Date().toISOString()});if(saveError)throw saveError;}
+   render();$id('authScreen').style.display='none';document.body.classList.remove('auth-locked');$id('logoutBtn').style.display='inline-block';
+ }
+ window.cloudSave=async()=>{const {data:{session}}=await client.auth.getSession();if(!session)return;const {error}=await client.from('app_state').upsert({user_id:session.user.id,data:db,updated_at:new Date().toISOString()});if(error)console.error('Falha ao sincronizar:',error.message)};
+ async function run(){if(busy)return;const u=$id('authUser').value.trim(),p=$id('authPass').value;if(u.toLowerCase()!=='bibomazotti'){message('Nome de usuário incorreto.');return}if(!p){message('Digite sua senha.');return}setBusy(true);message('');try{const {data,error}=await client.auth.signInWithPassword({email:usernameEmail(u),password:p});if(error)throw error;await enter(data.session)}catch(e){message('Não foi possível entrar. Confira a senha e tente novamente.')}finally{setBusy(false)}}
+ $id('loginBtn').addEventListener('click',run);
+ $id('authPass').addEventListener('keydown',e=>{if(e.key==='Enter')run()});
+ $id('logoutBtn').addEventListener('click',async()=>{await client.auth.signOut();location.reload()});
+ document.body.classList.add('auth-locked');
+ client.auth.getSession().then(async({data,error})=>{if(error){message(error.message);return}if(data.session){try{await enter(data.session)}catch(e){message('Erro ao carregar seus dados: '+e.message)}}});
+})();
+</script>
+
+</body></html>
