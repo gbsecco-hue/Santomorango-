@@ -98,16 +98,53 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function showPage(p){document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));$(p).classList.remove('hidden');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));}
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
 function table(headers,rows){if(!rows.length)return '<div class="empty">Nenhum registro por enquanto.</div>';return '<div style="overflow:auto"><table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>'}
+function actButtons(kind,i){return `<button class="btn secondary" style="padding:6px 9px;font-size:11px" onclick="editRecord('${kind}',${i})">Editar</button> <button class="btn danger" style="padding:6px 9px;font-size:11px" onclick="deleteRecord('${kind}',${i})">Excluir</button>`}
+function ask(label,value){const v=prompt(label,value??'');return v===null?null:v}
+function editRecord(kind,i){
+ const arr=db[kind],r=arr&&arr[i];if(!r)return;
+ const original=JSON.stringify(r);let v;
+ if(kind==='sales'){
+  v=ask('Data (AAAA-MM-DD)',r.date);if(v===null){arr[i]=JSON.parse(original);return;}r.date=v;
+  v=ask('Cliente',r.customer||'');if(v===null){arr[i]=JSON.parse(original);return;}r.customer=v;
+  v=ask('Formato: kg ou bandeja',r.type);if(v===null){arr[i]=JSON.parse(original);return;}r.type=v.toLowerCase();if(!['kg','bandeja'].includes(r.type)){alert('Formato inválido.');arr[i]=JSON.parse(original);return}
+  v=ask('Quantidade',r.qty);if(v===null){arr[i]=JSON.parse(original);return;}r.qty=Number(v);
+  if(r.type==='bandeja'){v=ask('Peso de cada bandeja em gramas',r.trayWeight||250);if(v===null){arr[i]=JSON.parse(original);return;}r.trayWeight=Number(v)}else r.trayWeight=null;
+  v=ask('Preço unitário (R$)',r.price);if(v===null){arr[i]=JSON.parse(original);return;}r.price=Number(v);
+  r.total=r.qty*r.price;
+  v=ask('Pagamento: paid = Pago / pending = Pendente',r.status);if(v===null){arr[i]=JSON.parse(original);return;}r.status=v.toLowerCase();if(!['paid','pending'].includes(r.status)){alert('Use paid ou pending.');arr[i]=JSON.parse(original);return}
+  v=ask('Forma de pagamento',r.method||'');if(v===null){arr[i]=JSON.parse(original);return;}r.method=v;
+  v=ask('Observação',r.note||'');if(v===null){arr[i]=JSON.parse(original);return;}r.note=v;
+ }else if(kind==='stock'){
+  v=ask('Data (AAAA-MM-DD)',r.date);if(v===null){arr[i]=JSON.parse(original);return;}r.date=v;
+  v=ask('Tipo: in = Entrada / out = Saída',r.type);if(v===null){arr[i]=JSON.parse(original);return;}r.type=v.toLowerCase();if(!['in','out'].includes(r.type)){alert('Tipo inválido.');arr[i]=JSON.parse(original);return}
+  v=ask('Quantidade em kg',r.qty);if(v===null){arr[i]=JSON.parse(original);return;}r.qty=Number(v);
+  v=ask('Descrição',r.note||'');if(v===null){arr[i]=JSON.parse(original);return;}r.note=v;
+ }else if(kind==='customers'){
+  v=ask('Nome',r.name);if(v===null){arr[i]=JSON.parse(original);return;}r.name=v;
+  v=ask('Telefone',r.phone||'');if(v===null){arr[i]=JSON.parse(original);return;}r.phone=v;
+  v=ask('Cidade / endereço',r.address||'');if(v===null){arr[i]=JSON.parse(original);return;}r.address=v;
+ }else if(kind==='expenses'){
+  v=ask('Descrição',r.desc);if(v===null){arr[i]=JSON.parse(original);return;}r.desc=v;
+  v=ask('Valor (R$)',r.value);if(v===null){arr[i]=JSON.parse(original);return;}r.value=Number(v);
+  v=ask('Data (AAAA-MM-DD)',r.date);if(v===null){arr[i]=JSON.parse(original);return;}r.date=v;
+ }
+ if(kind==='sales'&&(!(r.qty>0)||!(r.price>=0)||(r.type==='bandeja'&&!(r.trayWeight>0)))){arr[i]=JSON.parse(original);alert('Confira quantidade, preço e peso.');return}
+ if(kind==='stock'&&(!(r.qty>0)||r.qty>100000)){arr[i]=JSON.parse(original);alert('Quantidade inválida.');return}
+ if(kind==='expenses'&&(!(r.value>0))){arr[i]=JSON.parse(original);alert('Valor inválido.');return}
+ if(stock()< -0.000001){arr[i]=JSON.parse(original);alert('Essa alteração deixaria o estoque negativo. Ajuste as vendas ou movimentações.');return}
+ save();
+}
+function deleteRecord(kind,i){if(!db[kind]?.[i])return;const label={sales:'esta venda',stock:'esta movimentação',customers:'este cliente',expenses:'esta despesa'}[kind];if(!confirm(`Deseja realmente excluir ${label}? Essa ação não pode ser desfeita.`))return;db[kind].splice(i,1);save()}
 function render(){
  const paid=db.sales.filter(s=>s.status==='paid').reduce((a,s)=>a+s.total,0),pending=db.sales.filter(s=>s.status==='pending').reduce((a,s)=>a+s.total,0),exp=db.expenses.reduce((a,x)=>a+x.value,0),todayTotal=db.sales.filter(s=>s.date===today()).reduce((a,s)=>a+s.total,0);
  $('mHoje').textContent=money(todayTotal);$('mReceber').textContent=money(pending);$('mEstoque').textContent=num(stock())+' kg';$('mVendas').textContent=db.sales.length;
  $('fReceitas').textContent=money(paid);$('fPendente').textContent=money(pending);$('fDespesas').textContent=money(exp);$('fResultado').textContent=money(paid-exp);
  $('ultimas').innerHTML=table(['Data','Cliente','Total'],db.sales.slice(-5).reverse().map(s=>`<tr><td>${s.date}</td><td>${esc(s.customer||'Consumidor')}</td><td>${money(s.total)}</td></tr>`));
- $('salesTable').innerHTML=table(['Data','Produto','Qtd.','Total','Status'],db.sales.slice().reverse().map(s=>`<tr><td>${s.date}</td><td>${s.type==='kg'?'Por kg':'Bandeja'}</td><td>${num(s.qty)} ${s.type==='kg'?'kg':'un.'}${s.type==='bandeja'?` (${Number(s.trayWeight)||Number(db.config.trayWeight)||250} g)` : ''}</td><td>${money(s.total)}</td><td><span class="pill ${s.status==='pending'?'pending':''}">${s.status==='paid'?'Pago':'Pendente'}</span></td></tr>`));
- $('stockTable').innerHTML=table(['Data','Tipo','Qtd.','Descrição'],db.stock.slice().reverse().map(x=>`<tr><td>${x.date}</td><td>${x.type==='in'?'Entrada':'Saída'}</td><td>${num(x.qty)} kg</td><td>${esc(x.note)}</td></tr>`));
+ $('salesTable').innerHTML=table(['Data','Produto','Qtd.','Total','Status','Ações'],db.sales.map((s,i)=>({s,i})).reverse().map(({s,i})=>`<tr><td>${esc(s.date)}</td><td>${s.type==='kg'?'Por kg':'Bandeja'}</td><td>${num(s.qty)} ${s.type==='kg'?'kg':'un.'}${s.type==='bandeja'?` (${Number(s.trayWeight)||250} g)` : ''}</td><td>${money(s.total)}</td><td><span class="pill ${s.status==='pending'?'pending':''}">${s.status==='paid'?'Pago':'Pendente'}</span></td><td>${actButtons('sales',i)}</td></tr>`));
+ $('stockTable').innerHTML=table(['Data','Tipo','Qtd.','Descrição','Ações'],db.stock.map((x,i)=>({x,i})).reverse().map(({x,i})=>`<tr><td>${esc(x.date)}</td><td>${x.type==='in'?'Entrada':'Saída'}</td><td>${num(x.qty)} kg</td><td>${esc(x.note)}</td><td>${actButtons('stock',i)}</td></tr>`));
  $('stockBalance').textContent='Saldo atual: '+num(stock())+' kg';
- $('customersTable').innerHTML=table(['Nome','Telefone','Cidade'],db.customers.map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(c.phone)}</td><td>${esc(c.address)}</td></tr>`));
- $('financeTable').innerHTML=table(['Data','Descrição','Valor'],[...db.sales.map(s=>({date:s.date,desc:'Venda - '+(s.customer||'Consumidor'),value:s.total})),...db.expenses.map(e=>({date:e.date,desc:e.desc,value:-e.value}))].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<tr><td>${x.date}</td><td>${esc(x.desc)}</td><td>${money(x.value)}</td></tr>`));
+ $('customersTable').innerHTML=table(['Nome','Telefone','Cidade','Ações'],db.customers.map((c,i)=>`<tr><td>${esc(c.name)}</td><td>${esc(c.phone)}</td><td>${esc(c.address)}</td><td>${actButtons('customers',i)}</td></tr>`));
+ $('financeTable').innerHTML=table(['Data','Descrição','Valor','Ações'],[...db.sales.map((s,i)=>({date:s.date,desc:'Venda - '+(s.customer||'Consumidor'),value:s.total,kind:'sales',i})),...db.expenses.map((e,i)=>({date:e.date,desc:e.desc,value:-e.value,kind:'expenses',i}))].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.desc)}</td><td>${money(x.value)}</td><td>${actButtons(x.kind,x.i)}</td></tr>`));
  const sel=$('saleCustomer'),old=sel.value;sel.innerHTML='<option value="">Consumidor não cadastrado</option>'+db.customers.map(c=>`<option>${esc(c.name)}</option>`).join('');sel.value=old;
  $('priceKg').value=db.config.priceKg;$('priceTray').value=db.config.priceTray;
  updateSaleTotal();
