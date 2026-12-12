@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#8f2946">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Santo Morango">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icone-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./icone-192.png">
 <title>Santo Morango • Gestão</title>
 <style>
 :root{--berry:#8f2946;--berry2:#b63f60;--pink:#fff0f3;--bg:#f7f5f5;--ink:#2c2527;--muted:#81777a;--line:#eee5e7;--green:#287a50;--shadow:0 8px 28px #4a1b2a12}
@@ -203,4 +209,11 @@ body.auth-locked header,body.auth-locked main{display:none}
 })();
 </script>
 
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js').catch(err => console.error('Falha ao preparar instalação:', err));
+  });
+}
+</script>
 </body></html>
